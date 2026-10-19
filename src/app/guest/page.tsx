@@ -24,6 +24,9 @@ import {
   Sparkles,
   ArrowRight,
   AlertTriangle,
+  HelpCircle,
+  Phone,
+  MessageSquare,
 } from 'lucide-react';
 
 function GuestDashboardContent() {
@@ -116,6 +119,7 @@ function GuestDashboardContent() {
             { id: 'wishlist', label: `Saved Wishlist (${wishlistedHotels.length})`, icon: Heart },
             { id: 'profile', label: 'Guest Profile', icon: User },
             { id: 'payment', label: 'Payment Methods', icon: CreditCard },
+            { id: 'support', label: 'Help Center & FAQs', icon: HelpCircle },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -362,6 +366,99 @@ function GuestDashboardContent() {
               <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                 Verified
               </span>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 7: HELP CENTER & FAQS */}
+        {activeTab === 'support' && (
+          <div className="space-y-6 max-w-3xl animate-in fade-in duration-200">
+            {/* Direct Contact Banner */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E2D8] shadow-xs space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-50 text-[#C5A880] flex items-center justify-center">
+                  <HelpCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-editorial text-xl font-bold text-[#141413]">
+                    HotelStay Concierge & Guest Desk
+                  </h3>
+                  <p className="text-xs text-[#85837B]">
+                    Dedicated 24/7 priority support for reservations, suite amenities & chauffeur transfers.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <a
+                  href="tel:+2349160800963"
+                  className="flex items-center gap-3 p-4 rounded-2xl bg-[#FAF8F5] hover:bg-[#F0EAE1] border border-[#E8E2D8] transition-colors"
+                >
+                  <Phone className="w-5 h-5 text-[#C5A880]" />
+                  <div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-[#85837B] block">Direct Telephone</span>
+                    <span className="font-bold text-sm text-[#141413]">09160800963</span>
+                  </div>
+                </a>
+
+                <a
+                  href="https://wa.me/2349160800963?text=Hello%20HotelStay%20Concierge%2C%20I%20need%20assistance%20with%20my%20reservation."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 transition-colors"
+                >
+                  <MessageSquare className="w-5 h-5 text-[#25D366]" />
+                  <div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-800 block">WhatsApp Priority</span>
+                    <span className="font-bold text-sm text-emerald-950">09160800963</span>
+                  </div>
+                </a>
+              </div>
+            </div>
+
+            {/* Curated Frequently Asked Questions */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E2D8] shadow-xs space-y-5">
+              <h4 className="font-editorial text-lg font-bold text-[#141413] border-b border-[#F0EAE1] pb-3">
+                Frequently Answered Inquiries
+              </h4>
+
+              <div className="space-y-4 text-xs">
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D8]/80 space-y-1.5">
+                  <span className="font-bold text-[#141413] block">
+                    How is my booking confirmed and where do I find my voucher?
+                  </span>
+                  <p className="text-[#575650] leading-relaxed text-[11px]">
+                    Once your payment is verified via Paystack, a formal Stay Voucher is generated instantly with your official booking code and emailed to you. You can also view, download, or print your pass anytime under your "Upcoming Stays" tab.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D8]/80 space-y-1.5">
+                  <span className="font-bold text-[#141413] block">
+                    What payment methods does Paystack support on HotelStay?
+                  </span>
+                  <p className="text-[#575650] leading-relaxed text-[11px]">
+                    HotelStay processes transactions through Paystack Live Checkout, supporting all major debit and credit cards (Mastercard, Visa, Verve), instant bank transfers, USSD, and Apple Pay with 256-bit SSL encryption.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D8]/80 space-y-1.5">
+                  <span className="font-bold text-[#141413] block">
+                    What is the cancellation and refund policy?
+                  </span>
+                  <p className="text-[#575650] leading-relaxed text-[11px]">
+                    Cancellations initiated at least 48 hours before check-in receive an immediate 100% refund credited back to your original payment card via Paystack. You can manage or cancel reservations directly from your guest dashboard.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D8]/80 space-y-1.5">
+                  <span className="font-bold text-[#141413] block">
+                    Can I arrange airport limousine chauffeur or private jet transfers?
+                  </span>
+                  <p className="text-[#575650] leading-relaxed text-[11px]">
+                    Yes. Airport limousine transfers, chauffeur fleets, and charter desk coordination can be added during suite booking or requested directly through our 24/7 WhatsApp concierge.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )}

@@ -24,6 +24,8 @@ import {
   Clock,
   Printer,
   FileCheck,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -64,17 +66,26 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
   ];
   const [selectedExtras, setSelectedExtras] = useState<string[]>(['transfer']);
 
-  // Payment
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
-  const [cardHolder, setCardHolder] = useState('');
+  // Payment & Paystack State
+  const [isInitializingPayment, setIsInitializingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  // Completed Booking Details
+  // Completed Booking Details (used if confirmation is rendered directly)
   const [confirmedBookingId, setConfirmedBookingId] = useState<string>('');
 
-  // Calculations
-  const nights = 4;
+  // Calculations: Calculate real nights dynamically
+  const calcNights = () => {
+    try {
+      const inTime = new Date(checkInDate).getTime();
+      const outTime = new Date(checkOutDate).getTime();
+      const diffDays = Math.ceil((outTime - inTime) / (1000 * 60 * 60 * 24));
+      return Math.max(1, isNaN(diffDays) ? 1 : diffDays);
+    } catch {
+      return 1;
+    }
+  };
+
+  const nights = calcNights();
   const roomSubtotal = (selectedRoom?.basePricePerNight || 0) * nights;
   const extrasTotal = selectedExtras.reduce((sum, extraId) => {
     const item = EXTRAS_OPTIONS.find((e) => e.id === extraId);
@@ -91,49 +102,52 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
     );
   };
 
-  const handleCompletePayment = (e: React.FormEvent) => {
+  /**
+   * Initializes server-validated Paystack Checkout
+   */
+  const handlePaystackCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hotel || !selectedRoom) return;
 
-    const reservation = createReservation({
-      hotelId: hotel.id,
-      hotelName: hotel.name,
-      hotelCity: `${hotel.location.city}, ${hotel.location.country}`,
-      hotelImage: hotel.heroImage,
-      roomTypeId: selectedRoom.id,
-      roomTypeName: selectedRoom.name,
-      guestId: currentPersona.id,
-      guestName: `${firstName} ${lastName}`,
-      guestEmail: email,
-      guestPhone: phone,
-      checkInDate,
-      checkOutDate,
-      nightsCount: nights,
-      guestsCount: { adults, children: 0 },
-      basePrice: roomSubtotal,
-      taxesAndFees: taxes,
-      extrasTotal,
-      discountAmount,
-      totalAmount: grandTotal,
-      status: 'confirmed',
-      paymentStatus: 'paid',
-      bookingSource: 'Marketplace',
-      specialRequests,
-      selectedExtras: selectedExtras.map((id) => {
-        const item = EXTRAS_OPTIONS.find((e) => e.id === id)!;
-        return { name: item.name, price: item.price };
-      }),
-    });
+    setIsInitializingPayment(true);
+    setPaymentError(null);
 
-    setConfirmedBookingId(reservation.id);
-    setCurrentStep(5);
+    try {
+      const response = await fetch('/api/paystack/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hotelSlug: hotel.slug,
+          roomTypeId: selectedRoom.id,
+          checkInDate,
+          checkOutDate,
+          adults,
+          guestId: currentPersona?.id,
+          guestName: `${firstName} ${lastName}`.trim(),
+          guestEmail: email.trim(),
+          guestPhone: phone.trim(),
+          specialRequests,
+          selectedExtraIds: selectedExtras,
+        }),
+      });
 
-    // Trigger celebration confetti
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Unable to initialize Paystack checkout.');
+      }
+
+      if (data.authorization_url) {
+        // Redirect directly to Paystack official checkout
+        window.location.href = data.authorization_url;
+      } else {
+        throw new Error('Paystack did not return an authorization URL.');
+      }
+    } catch (err: any) {
+      console.error('[HotelStay Checkout] Initialization error:', err);
+      setPaymentError(err.message || 'Payment initialization failed. Please try again.');
+      setIsInitializingPayment(false);
+    }
   };
 
   const STEPS = [
@@ -460,85 +474,97 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
               </div>
             )}
 
-            {/* STEP 4: PAYMENT */}
+            {/* STEP 4: PAYMENT WITH PAYSTACK */}
             {currentStep === 4 && (
-              <form onSubmit={handleCompletePayment} className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E2D8] shadow-xs space-y-6">
+              <form onSubmit={handlePaystackCheckout} className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E2D8] shadow-xs space-y-6">
                 <div>
-                  <span className="text-xs uppercase tracking-widest text-[#AF8F64] font-bold">
-                    Step 4 of 5
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs uppercase tracking-widest text-[#AF8F64] font-bold">
+                      Step 4 of 5
+                    </span>
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                      <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                      Official Paystack Live Gateway
+                    </span>
+                  </div>
                   <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#141413] mt-1">
                     Secure Payment & Authorization
                   </h2>
                   <p className="text-xs text-[#575650] mt-1 flex items-center gap-1">
                     <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                    256-Bit SSL End-to-End Encrypted Checkout
+                    256-Bit SSL End-to-End Encrypted Settlement
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-stone-900 text-white space-y-3">
+                {/* Paystack Channel Overview Card */}
+                <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#141413] to-[#252320] text-white space-y-4 shadow-sm border border-stone-800">
                   <div className="flex items-center justify-between">
-                    <CreditCard className="w-6 h-6 text-[#C5A880]" />
-                    <span className="text-[10px] uppercase tracking-widest text-stone-400">
-                      Payment Simulation Card
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-[#00C3F7]/10 border border-[#00C3F7]/30 flex items-center justify-center font-bold text-[#00C3F7] text-xs">
+                        P
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold tracking-wider uppercase text-stone-200">
+                          Paystack Live Checkout
+                        </div>
+                        <div className="text-[11px] text-stone-400">
+                          Direct Settlement & Tokenized Security
+                        </div>
+                      </div>
+                    </div>
+                    <CreditCard className="w-5 h-5 text-[#C5A880]" />
                   </div>
-                  <div className="font-mono text-base tracking-widest pt-2">
-                    {cardNumber}
-                  </div>
-                  <div className="flex justify-between text-xs text-stone-400 pt-1">
-                    <span>{cardHolder}</span>
-                    <span>EXP: {expiry}</span>
+
+                  <div className="border-t border-white/10 pt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center">
+                      <span className="block text-stone-400 text-[10px] uppercase">Bank Cards</span>
+                      <span className="font-semibold text-stone-200">Mastercard / Visa / Verve</span>
+                    </div>
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center">
+                      <span className="block text-stone-400 text-[10px] uppercase">Direct</span>
+                      <span className="font-semibold text-stone-200">Bank Transfer</span>
+                    </div>
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center">
+                      <span className="block text-stone-400 text-[10px] uppercase">Mobile</span>
+                      <span className="font-semibold text-stone-200">Apple Pay / USSD</span>
+                    </div>
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center">
+                      <span className="block text-stone-400 text-[10px] uppercase">Currencies</span>
+                      <span className="font-semibold text-emerald-400">{hotel.currency} / Multi-Currency</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="text-xs font-semibold text-[#141413] block mb-1.5">Card Number</label>
-                    <input
-                      type="text"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      placeholder="•••• •••• •••• 9821"
-                      required
-                      className="w-full bg-[#FAF8F5] border border-[#D5CCC0] rounded-xl px-3.5 py-2.5 text-xs text-[#141413] font-mono focus:outline-hidden"
-                    />
+                {/* Primary Guest Receipt Confirmation */}
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D8] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-[#85837B] font-semibold block">
+                      Voucher Recipient
+                    </span>
+                    <span className="font-semibold text-[#141413] mt-0.5 block">
+                      {firstName} {lastName}
+                    </span>
+                    <span className="text-[11px] text-stone-500 font-mono">{email}</span>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-[#141413] block mb-1.5">Expiry Date</label>
-                    <input
-                      type="text"
-                      value={expiry}
-                      onChange={(e) => setExpiry(e.target.value)}
-                      placeholder="MM/YY"
-                      required
-                      className="w-full bg-[#FAF8F5] border border-[#D5CCC0] rounded-xl px-3.5 py-2.5 text-xs text-[#141413] font-mono focus:outline-hidden"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-[#141413] block mb-1.5">CVV Security Code</label>
-                    <input
-                      type="password"
-                      maxLength={4}
-                      value={cvv}
-                      onChange={(e) => setCvv(e.target.value)}
-                      placeholder="•••"
-                      required
-                      className="w-full bg-[#FAF8F5] border border-[#D5CCC0] rounded-xl px-3.5 py-2.5 text-xs text-[#141413] font-mono focus:outline-hidden"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="text-xs font-semibold text-[#141413] block mb-1.5">Name on Card</label>
-                    <input
-                      type="text"
-                      value={cardHolder}
-                      onChange={(e) => setCardHolder(e.target.value)}
-                      placeholder="Cardholder Full Name"
-                      required
-                      className="w-full bg-[#FAF8F5] border border-[#D5CCC0] rounded-xl px-3.5 py-2.5 text-xs text-[#141413] focus:outline-hidden"
-                    />
+                    <span className="text-[10px] uppercase tracking-wider text-[#85837B] font-semibold block">
+                      Contact Mobile
+                    </span>
+                    <span className="font-semibold text-[#141413] mt-0.5 block">{phone}</span>
+                    <span className="text-[11px] text-stone-500">Instant SMS & WhatsApp voucher copy</span>
                   </div>
                 </div>
+
+                {/* Error Banner */}
+                {paymentError && (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-3 animate-in fade-in">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold block">Payment Initialization Notice</span>
+                      <span className="text-[11px] leading-relaxed">{paymentError}</span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/60 text-xs text-amber-900 space-y-1">
                   <div className="font-bold flex items-center gap-1.5">
@@ -546,7 +572,7 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
                     HotelStay Direct Settlement Guarantee
                   </div>
                   <p className="text-[11px] leading-relaxed">
-                    By confirming, your card will be charged {hotel.currencySymbol}{grandTotal}. Free cancellation remains valid until {hotel.policies.cancellationDeadlineHours} hours prior to arrival.
+                    By clicking below, you will be redirected to Paystack’s official live checkout to complete authorization of {hotel.currencySymbol}{grandTotal.toLocaleString()}. Your reservation is verified server-side immediately upon successful transaction.
                   </p>
                 </div>
 
@@ -554,16 +580,27 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
                   <button
                     type="button"
                     onClick={() => setCurrentStep(3)}
-                    className="text-xs font-semibold text-stone-600 hover:text-black text-center py-2 sm:py-0"
+                    disabled={isInitializingPayment}
+                    className="text-xs font-semibold text-stone-600 hover:text-black text-center py-2 sm:py-0 disabled:opacity-50"
                   >
                     ← Back to Preferences
                   </button>
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-8 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs uppercase tracking-wider font-bold rounded-full flex items-center justify-center gap-2 transition-transform hover:scale-105 shadow-md"
+                    disabled={isInitializingPayment}
+                    className="w-full sm:w-auto px-8 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs uppercase tracking-wider font-bold rounded-full flex items-center justify-center gap-2 transition-transform hover:scale-105 shadow-md disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
                   >
-                    <Lock className="w-4 h-4" />
-                    <span>Authorize & Confirm ({hotel.currencySymbol}{grandTotal})</span>
+                    {isInitializingPayment ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-white" />
+                        <span>Connecting to Paystack...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-4 h-4" />
+                        <span>Pay with Paystack ({hotel.currencySymbol}{grandTotal.toLocaleString()})</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

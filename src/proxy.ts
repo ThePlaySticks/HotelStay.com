@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export function middleware(_request: NextRequest) {
+/**
+ * Next.js 16 Proxy / Middleware Convention
+ */
+export function proxy(_request: NextRequest) {
   const response = NextResponse.next();
 
   // Low-latency security and egress caching headers
@@ -12,6 +15,9 @@ export function middleware(_request: NextRequest) {
 
   return response;
 }
+
+// Keep middleware alias for backward compatibility
+export const middleware = proxy;
 
 export const config = {
   matcher: [

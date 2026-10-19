@@ -11,12 +11,16 @@ const playfair = Playfair_Display({
   subsets: ['latin'],
   variable: '--font-serif',
   display: 'swap',
+  fallback: ['Georgia', 'serif'],
+  adjustFontFallback: false,
 });
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
+  fallback: ['system-ui', '-apple-system', 'sans-serif'],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

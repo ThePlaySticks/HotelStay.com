@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { ArrowRight } from 'lucide-react';
+import { Footer } from '@/components/common/Footer';
 
 // ============================================================================
 // Curated Luxury Photography Collections for DISCOVER & OPERATE
@@ -173,7 +174,7 @@ export default function CinematicLandingPage() {
   let letterRunningIndex = 0;
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#06080E] text-white font-sans select-none">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#06080E] text-white font-sans select-none flex flex-col">
       {/* =========================================================================
           OPENING CINEMATIC INTRO (Anticipation -> Logo Emblem -> Letter Drop -> Portal)
           ========================================================================= */}
@@ -301,25 +302,31 @@ export default function CinematicLandingPage() {
           onClick={() => router.push('/search')}
           className="group relative h-1/2 lg:h-full lg:w-1/2 w-full overflow-hidden flex flex-col justify-end p-8 sm:p-12 lg:p-16 cursor-pointer hover:bg-white/[0.02] transition-all duration-500 ease-out"
         >
-          {/* DISCOVER Living Photograph Slideshow */}
+          {/* DISCOVER Living Photograph Slideshow (Optimized: Renders only active & next slide) */}
           <div className="absolute inset-0 z-0">
-            {DISCOVER_IMAGES.map((img, i) => (
-              <div
-                key={img.url}
-                className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                  i === discoverIdx ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-                }`}
-              >
-                <Image
-                  src={img.url}
-                  alt={img.title}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover transition-transform duration-10000 ease-linear scale-105 group-hover:scale-110"
-                  priority={i === 0}
-                />
-              </div>
-            ))}
+            {DISCOVER_IMAGES.map((img, i) => {
+              const isCurrent = i === discoverIdx;
+              const isNext = i === (discoverIdx + 1) % DISCOVER_IMAGES.length;
+              if (!isCurrent && !isNext) return null;
+
+              return (
+                <div
+                  key={img.url}
+                  className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                    isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                  }`}
+                >
+                  <Image
+                    src={img.url}
+                    alt={img.title}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-10000 ease-linear scale-105 group-hover:scale-110"
+                    priority={i === 0}
+                  />
+                </div>
+              );
+            })}
 
             {/* Luxury Atmospheric Overlays */}
             <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#06080E] via-[#06080E]/60 to-[#06080E]/30" />
@@ -365,25 +372,31 @@ export default function CinematicLandingPage() {
           }}
           className="group relative h-1/2 lg:h-full lg:w-1/2 w-full overflow-hidden flex flex-col justify-end p-8 sm:p-12 lg:p-16 cursor-pointer hover:bg-white/[0.02] transition-all duration-500 ease-out border-t lg:border-t-0 lg:border-l border-white/10"
         >
-          {/* OPERATE Living Photograph Slideshow */}
+          {/* OPERATE Living Photograph Slideshow (Optimized: Renders only active & next slide) */}
           <div className="absolute inset-0 z-0">
-            {OPERATE_IMAGES.map((img, i) => (
-              <div
-                key={img.url}
-                className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                  i === operateIdx ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-                }`}
-              >
-                <Image
-                  src={img.url}
-                  alt={img.title}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover transition-transform duration-10000 ease-linear scale-105 group-hover:scale-110"
-                  priority={i === 0}
-                />
-              </div>
-            ))}
+            {OPERATE_IMAGES.map((img, i) => {
+              const isCurrent = i === operateIdx;
+              const isNext = i === (operateIdx + 1) % OPERATE_IMAGES.length;
+              if (!isCurrent && !isNext) return null;
+
+              return (
+                <div
+                  key={img.url}
+                  className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                    isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                  }`}
+                >
+                  <Image
+                    src={img.url}
+                    alt={img.title}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-10000 ease-linear scale-105 group-hover:scale-110"
+                    priority={i === 0}
+                  />
+                </div>
+              );
+            })}
 
             {/* Matching Dark Atmospheric Overlays */}
             <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#06080E] via-[#06080E]/65 to-[#06080E]/30" />
@@ -405,17 +418,8 @@ export default function CinematicLandingPage() {
         </section>
       </main>
 
-      {/* =========================================================================
-          MINIMAL FOOTER BRAND SIGNATURE
-          (Lower-right "Destination" and "Partner Onboarding" buttons REMOVED completely per brief)
-          ========================================================================= */}
-      <footer className="fixed bottom-0 inset-x-0 z-30 px-6 sm:px-12 py-4 flex items-center justify-between text-[11px] font-medium tracking-widest uppercase text-stone-400 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-4 sm:gap-6">
-          <span className="text-stone-300 font-semibold">HotelStay Ecosystem</span>
-          <span className="text-stone-600">•</span>
-          <span className="text-stone-400">Multi-Tenant Vacation & Experience Marketplace</span>
-        </div>
-      </footer>
+      {/* REUSABLE GLOBAL FOOTER AT NATURAL END OF PAGE */}
+      <Footer />
     </div>
   );
 }

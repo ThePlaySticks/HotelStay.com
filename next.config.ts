@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ['lucide-react', 'motion', '@supabase/supabase-js'],
   },
   images: {
-    unoptimized: true,
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',
@@ -18,15 +18,6 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
       {
         source: '/images/:path*',
         headers: [

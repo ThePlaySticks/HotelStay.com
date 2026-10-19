@@ -250,6 +250,11 @@ export interface Reservation {
     name: string;
     price: number;
   }[];
+  paymentReference?: string;
+  paystackTransactionId?: string;
+  paidAt?: string;
+  currency?: string;
+  paymentChannel?: string;
   createdAt: string;
 }
 
