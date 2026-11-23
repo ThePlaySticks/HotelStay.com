@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS public.hotels (
     gallery_images TEXT[] DEFAULT '{}',
     categorized_photos JSONB DEFAULT '{}'::jsonb,
     featured BOOLEAN DEFAULT false,
-    commission_rate_percent NUMERIC(5,2) DEFAULT 10.0,
+    commission_rate_percent NUMERIC(5,2) DEFAULT 15.0,
     subscription_plan TEXT DEFAULT 'pro',
     status hotel_status NOT NULL DEFAULT 'live',
     admin_feedback_notes TEXT,
@@ -318,7 +318,7 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 18. WISHLISTS (Guest Saved Sanctuaries)
+-- 18. WISHLISTS (Guest Saved Hotels & Accommodations)
 CREATE TABLE IF NOT EXISTS public.wishlists (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -521,7 +521,7 @@ INSERT INTO public.destinations (
     'Coastal Energy, Modern Architecture & Vibrant Terroir',
     'A dynamic metropolis where Atlantic coastal breezes meet contemporary luxury retreats in Victoria Island, Ikoyi, and Eko Atlantic.',
     'https://images.unsplash.com/photo-1618828665011-0abd973f7bb8?auto=format&fit=crop&w=1600&q=80',
-    ARRAY['Lekki Conservation Sanctuary', 'Nike Art Gallery', 'Tarkwa Bay Private Yacht Haven', 'Victoria Island Culinary Quarter'],
+    ARRAY['Lekki Conservation Centre', 'Nike Art Gallery', 'Tarkwa Bay Private Yacht Haven', 'Victoria Island Culinary Quarter'],
     true
 ),
 (
@@ -543,7 +543,7 @@ INSERT INTO public.destinations (
     'Nigeria',
     'West Africa',
     'Historic Hills & Rich Yoruba Heritage',
-    'An ancient city of brown roofs and rolling green ridges, blossoming with bespoke eco-sanctuaries and cultural heritage sites.',
+    'An ancient city of brown roofs and rolling green ridges, blossoming with bespoke eco-retreats and cultural heritage sites.',
     'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1600&q=80',
     ARRAY['Bower Tower Panoramas', 'Agodi Botanical Gardens', 'IITA Forest Reserve'],
     false

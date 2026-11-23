@@ -38,7 +38,7 @@ export default function StaffManagementPage() {
             Staff & Role-Based Access Control
           </h1>
           <p className="text-xs text-[#575650] mt-0.5">
-            Manage hotel employees and enforce strict functional authorization at {currentHotel?.name || 'Sanctuary'}.
+            Manage hotel employees and enforce strict functional authorization at {currentHotel?.name || 'Hotel Property'}.
           </p>
         </div>
 
@@ -101,11 +101,10 @@ export default function StaffManagementPage() {
                 <td className="py-4 px-6 font-mono text-[11px]">{stf.phone}</td>
                 <td className="py-4 px-6">
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      stf.status === 'active'
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stf.status === 'active'
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-amber-100 text-amber-800'
-                    }`}
+                      }`}
                   >
                     {stf.status}
                   </span>

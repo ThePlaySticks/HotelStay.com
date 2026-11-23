@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useMarketplace } from '@/context/MarketplaceContext';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Sparkles, BedDouble } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Sparkles, BedDouble, Plus, Wrench, ShieldAlert } from 'lucide-react';
 
 export default function HotelCalendarPage() {
   const { currentPersona } = useAuth();
@@ -45,11 +46,18 @@ export default function HotelCalendarPage() {
             Availability & Occupancy Calendar
           </h1>
           <p className="text-xs text-[#575650] mt-0.5">
-            Real-time room status and scheduled reservations for {currentHotel?.name || 'Sanctuary'}.
+            Real-time room status and scheduled reservations for {currentHotel?.name || 'Hotel Property'}.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/hotel-admin/rooms"
+            className="px-3.5 py-1.5 rounded-full bg-white border border-[#D5CCC0] text-xs font-semibold text-stone-700 hover:text-black flex items-center gap-1.5 shadow-2xs"
+          >
+            <Wrench className="w-3.5 h-3.5 text-[#AF8F64]" />
+            <span>Manage Rates & Blocks</span>
+          </Link>
           <div className="flex items-center rounded-full border border-[#D5CCC0] p-1 bg-white">
             <button className="p-1 rounded-full hover:bg-stone-100 text-stone-600">
               <ChevronLeft className="w-4 h-4" />
@@ -131,7 +139,16 @@ export default function HotelCalendarPage() {
                           r.status !== 'cancelled'
                       );
 
-                      const isMaintenance = room.status === 'maintenance';
+                      // Check if room type or hotel has blocked dates for maintenance
+                      const matchingRoomType = currentHotel?.roomTypes?.find(
+                        (rt) => rt.id === room.roomTypeId || rt.name === room.roomTypeName
+                      );
+                      const activeBlockedDate = [
+                        ...(matchingRoomType?.blockedDates || []),
+                        ...(currentHotel?.blockedDates || []),
+                      ].find((b) => d.iso >= b.startDate && d.iso <= b.endDate);
+
+                      const isMaintenance = room.status === 'maintenance' || Boolean(activeBlockedDate);
                       const isCleaning = room.status === 'cleaning' && d.today;
 
                       return (
@@ -153,8 +170,14 @@ export default function HotelCalendarPage() {
                               {res.guestName.split(' ')[1] || res.guestName}
                             </button>
                           ) : isMaintenance ? (
-                            <div className="w-full h-10 rounded-lg bg-stone-300 text-stone-700 text-[10px] font-semibold flex items-center justify-center">
-                              Maint.
+                            <div
+                              title={activeBlockedDate?.reason || 'Maintenance hold'}
+                              className="w-full h-10 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold flex flex-col items-center justify-center cursor-help"
+                            >
+                              <span>Blocked</span>
+                              <span className="text-[8px] font-normal truncate max-w-[65px]">
+                                {activeBlockedDate?.reason || 'Maint'}
+                              </span>
                             </div>
                           ) : isCleaning ? (
                             <div className="w-full h-10 rounded-lg bg-amber-200 text-amber-900 text-[10px] font-semibold flex items-center justify-center">

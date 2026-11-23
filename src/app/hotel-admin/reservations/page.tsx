@@ -71,7 +71,7 @@ export default function ReservationsManagementPage() {
             Reservation Management
           </h1>
           <p className="text-xs text-[#575650] mt-0.5">
-            Managing reservations for {currentHotel?.name || 'Sanctuary'}. Total active: {tenantReservations.length} records.
+            Managing reservations for {currentHotel?.name || 'Hotel Property'}. Total active: {tenantReservations.length} records.
           </p>
         </div>
 
@@ -279,6 +279,14 @@ export default function ReservationsManagementPage() {
                     <div className="flex justify-between pt-2 border-t border-stone-200 font-bold text-black text-sm">
                       <span>Total Settled</span>
                       <span className="text-emerald-700">€{drawerReservation.totalAmount}</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-amber-700 font-medium">
+                      <span>Platform Commission (15%)</span>
+                      <span>-€{(drawerReservation.totalAmount * 0.15).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-emerald-800 font-bold">
+                      <span>Hotel Net Earnings (85%)</span>
+                      <span>€{(drawerReservation.totalAmount * 0.85).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>

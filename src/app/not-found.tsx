@@ -10,13 +10,13 @@ export default function NotFound() {
       <Navbar />
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-20 flex flex-col items-center justify-center text-center">
         <span className="text-xs uppercase tracking-widest text-[#AF8F64] font-bold">
-          404 — Sanctuary Not Found
+          404 — Accommodation Not Found
         </span>
         <h1 className="font-editorial text-4xl sm:text-6xl font-bold text-[#141413] mt-3">
           The path you seek is elsewhere.
         </h1>
         <p className="text-sm text-[#575650] max-w-md mt-4 leading-relaxed font-light">
-          The requested page may have moved, or the sanctuary slug might be mistyped. Let us guide you back to our verified collection.
+          The requested page may have moved, or the hotel slug might be mistyped. Let us guide you back to our verified collection.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

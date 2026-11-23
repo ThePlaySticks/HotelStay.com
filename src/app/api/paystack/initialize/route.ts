@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { createPendingReservation } from '@/lib/bookingStore';
+import { createPendingReservation, getHotelForBooking } from '@/lib/bookingStore';
 import { initializePaystackTransaction } from '@/lib/paystack';
+import { isHotelApproved } from '@/lib/constants';
 
 /**
  * POST /api/paystack/initialize
@@ -33,8 +34,17 @@ export async function POST(req: Request) {
     // Validate required fields
     if (!hotelSlug || !roomTypeId) {
       return NextResponse.json(
-        { error: 'Sanctuary hotel and room selection are required.' },
+        { error: 'Hotel and room selection are required.' },
         { status: 400 }
+      );
+    }
+
+    // Verify hotel status before allowing booking initialization
+    const targetHotel = getHotelForBooking(hotelSlug);
+    if (targetHotel && !isHotelApproved(targetHotel.status)) {
+      return NextResponse.json(
+        { error: `"${targetHotel.name}" is pending admin verification and cannot accept bookings at this time.` },
+        { status: 403 }
       );
     }
 
@@ -104,8 +114,8 @@ export async function POST(req: Request) {
         checkOut: pendingReservation.checkOutDate,
         custom_fields: [
           {
-            display_name: 'Sanctuary Property',
-            variable_name: 'sanctuary_name',
+            display_name: 'Hotel Property',
+            variable_name: 'hotel_name',
             value: pendingReservation.hotelName,
           },
           {

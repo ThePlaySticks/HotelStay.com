@@ -73,7 +73,7 @@ export default function SignUpPage() {
       <div className="flex justify-center items-center w-full z-10">
         <SignUpForm
           title="Create Your Account"
-          description="Join HotelStay to reserve curated sanctuaries and manage your journeys."
+          description="Join HotelStay to reserve curated hotels and manage your journeys."
           submitLabel="Create account"
           onSubmit={handleSignUp}
           errorMessage={formError}

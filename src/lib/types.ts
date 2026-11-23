@@ -9,6 +9,10 @@ export type ListingCategory =
   | 'public_attractions';
 
 export type HotelApprovalStatus =
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED'
   | 'draft'
   | 'submitted'
   | 'under_review'
@@ -21,6 +25,34 @@ export type HotelApprovalStatus =
   | 'active'
   | 'live'
   | 'pending';
+
+export interface SeasonalRate {
+  id: string;
+  label: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  pricePerNight: number;
+}
+
+export interface BlockedDateRange {
+  id: string;
+  roomTypeId?: string;
+  roomId?: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  reason: string;
+  createdAt?: string;
+}
+
+export interface HotelApprovalAuditEntry {
+  id: string;
+  hotelId: string;
+  hotelName: string;
+  action: 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'CHANGES_REQUESTED';
+  adminEmail: string;
+  notes?: string;
+  timestamp: string;
+}
 
 export interface Amenity {
   id: string;
@@ -45,6 +77,8 @@ export interface RoomType {
   cancellationPolicy?: string;
   mealPlan?: string;
   availableCount: number;
+  seasonalRates?: SeasonalRate[];
+  blockedDates?: BlockedDateRange[];
 }
 
 export interface IndividualRoom {
@@ -213,6 +247,8 @@ export interface Hotel {
   adminFeedbackNotes?: string;
   commissionRatePercent: number;
   subscriptionPlan: 'starter' | 'pro' | 'enterprise';
+  seasonalRates?: SeasonalRate[];
+  blockedDates?: BlockedDateRange[];
   createdAt?: string;
   updatedAt?: string;
 }

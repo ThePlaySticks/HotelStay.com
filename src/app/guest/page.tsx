@@ -127,11 +127,10 @@ function GuestDashboardContent() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all shrink-0 ${
-                  active
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all shrink-0 ${active
                     ? 'bg-[#141413] text-white shadow-xs'
                     : 'bg-white border border-[#E8E2D8] text-[#575650] hover:text-[#141413]'
-                }`}
+                  }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#C5A880]' : ''}`} />
                 <span>{tab.label}</span>
@@ -150,13 +149,13 @@ function GuestDashboardContent() {
                   No upcoming journeys planned
                 </h3>
                 <p className="text-xs text-[#85837B] mt-1.5 max-w-sm mx-auto">
-                  Explore our curated collection of verified sanctuaries and reserve your next escape.
+                  Explore our curated collection of verified hotels and reserve your next escape.
                 </p>
                 <Link
                   href="/search"
                   className="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#141413] text-white text-xs font-bold uppercase tracking-wider"
                 >
-                  <span>Explore Sanctuaries</span>
+                  <span>Explore Hotels & Stays</span>
                   <ArrowRight className="w-4 h-4 text-[#C5A880]" />
                 </Link>
               </div>
@@ -182,11 +181,10 @@ function GuestDashboardContent() {
                           {b.hotelCity}
                         </span>
                         <span
-                          className={`text-xs font-bold px-3 py-1 rounded-full ${
-                            b.status === 'checked_in'
+                          className={`text-xs font-bold px-3 py-1 rounded-full ${b.status === 'checked_in'
                               ? 'bg-blue-100 text-blue-900'
                               : 'bg-emerald-100 text-emerald-900'
-                          }`}
+                            }`}
                         >
                           {b.status === 'checked_in' ? 'Currently Checked In' : 'Confirmed'}
                         </span>
@@ -226,7 +224,7 @@ function GuestDashboardContent() {
                           href={`/hotel/${b.hotelName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                           className="px-4 py-2 rounded-full bg-[#141413] text-white text-xs font-semibold hover:bg-black transition-colors"
                         >
-                          View Sanctuary Page
+                          View Hotel Page
                         </Link>
                       </div>
                     </div>

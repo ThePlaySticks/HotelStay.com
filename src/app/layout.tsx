@@ -6,6 +6,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { MarketplaceProvider } from '@/context/MarketplaceContext';
 import { AuthModal } from '@/components/common/AuthModal';
 import { ToastContainer } from '@/components/common/ToastContainer';
+import { TawkToWidget } from '@/components/common/TawkToWidget';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -51,6 +52,7 @@ export default function RootLayout({
               {children}
               <AuthModal />
               <ToastContainer />
+              <TawkToWidget />
             </MarketplaceProvider>
           </AuthProvider>
         </NextAuthProvider>

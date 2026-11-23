@@ -149,7 +149,7 @@ function VerifyPaymentContent() {
                 Payment Verified · Reservation Confirmed
               </span>
               <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#141413] mt-1">
-                Your Sanctuary Is Reserved
+                Your Stay Is Confirmed
               </h1>
               <p className="text-xs text-[#575650] mt-2 leading-relaxed">
                 Your transaction has been confirmed by Paystack. An official stay voucher has been generated and sent to <span className="font-semibold text-black">{reservation.guestEmail}</span>.
@@ -276,7 +276,7 @@ function VerifyPaymentContent() {
                   href="/search"
                   className="flex-1 py-3 px-4 rounded-full bg-[#141413] hover:bg-[#2A2925] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>Explore Sanctuaries</span>
+                  <span>Explore Hotels & Stays</span>
                 </Link>
               )}
 

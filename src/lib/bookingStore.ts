@@ -3,6 +3,27 @@ import { INITIAL_APPROVED_LISTINGS } from '@/lib/mockData';
 import { getSupabaseClient, withSupabaseTimeout } from '@/lib/supabase';
 import { sendEmail } from '@/lib/email';
 import { PaystackVerifyData } from '@/lib/paystack';
+import { isHotelApproved } from '@/lib/constants';
+
+// In-Memory Global Hotel Registry for real-time synchronization with PMS
+export function registerHotelInMemory(hotel: Hotel) {
+  const g = globalThis as any;
+  if (!g.__hotelstay_server_hotels) {
+    g.__hotelstay_server_hotels = new Map<string, Hotel>();
+    for (const init of INITIAL_APPROVED_LISTINGS) {
+      g.__hotelstay_server_hotels.set(init.slug, init);
+    }
+  }
+  g.__hotelstay_server_hotels.set(hotel.slug, hotel);
+}
+
+export function getHotelForBooking(hotelSlug: string): Hotel | null {
+  const g = globalThis as any;
+  if (g.__hotelstay_server_hotels?.has(hotelSlug)) {
+    return g.__hotelstay_server_hotels.get(hotelSlug)!;
+  }
+  return INITIAL_APPROVED_LISTINGS.find((h) => h.slug === hotelSlug) || null;
+}
 
 /**
  * HOTELSTAY — SERVER-SIDE BOOKING & PRICING STORE
@@ -62,9 +83,14 @@ export function calculateServerPrice(
   checkOutDate: string,
   selectedExtraIds: string[] = []
 ): PriceCalculationResult {
-  const hotel = INITIAL_APPROVED_LISTINGS.find((h) => h.slug === hotelSlug);
+  const hotel = getHotelForBooking(hotelSlug);
   if (!hotel) {
-    throw new Error(`Sanctuary property "${hotelSlug}" not found.`);
+    throw new Error(`Hotel property "${hotelSlug}" not found.`);
+  }
+
+  // Strict Super Admin Approval Enforcement
+  if (!isHotelApproved(hotel.status)) {
+    throw new Error(`Hotel property "${hotel.name}" is currently pending approval and cannot accept bookings.`);
   }
 
   const room = hotel.roomTypes?.find((r) => r.id === roomTypeId);
@@ -79,7 +105,34 @@ export function calculateServerPrice(
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   const nights = Math.max(1, isNaN(diffDays) ? 1 : diffDays);
 
-  const roomSubtotal = room.basePricePerNight * nights;
+  // Check if room or hotel is blocked for maintenance or private reasons
+  const allBlockedDates = [
+    ...(room.blockedDates || []),
+    ...(hotel.blockedDates || []),
+  ];
+
+  const isBlocked = allBlockedDates.some((b) => {
+    return !(checkOutDate <= b.startDate || checkInDate >= b.endDate);
+  });
+
+  if (isBlocked) {
+    throw new Error(`Room suite "${room.name}" is unavailable for the selected dates (blocked for maintenance or private event).`);
+  }
+
+  // Check seasonal pricing overrides
+  let applicableNightlyRate = room.basePricePerNight;
+  const allSeasonalRates = [
+    ...(room.seasonalRates || []),
+    ...(hotel.seasonalRates || []),
+  ];
+  for (const season of allSeasonalRates) {
+    if (checkInDate >= season.startDate && checkInDate <= season.endDate) {
+      applicableNightlyRate = season.pricePerNight;
+      break;
+    }
+  }
+
+  const roomSubtotal = applicableNightlyRate * nights;
 
   // Calculate extras
   const selectedExtras: { name: string; price: number }[] = [];
@@ -371,7 +424,7 @@ async function sendBookingConfirmationEmail(
               <td style="padding: 8px 0; font-family: monospace; text-align: right; color: #141413;">${paystackData.reference}</td>
             </tr>
             <tr>
-              <td style="padding: 8px 0; color: #85837B;">Sanctuary Hotel:</td>
+              <td style="padding: 8px 0; color: #85837B;">Hotel Property:</td>
               <td style="padding: 8px 0; font-weight: bold; text-align: right; color: #141413;">${reservation.hotelName}</td>
             </tr>
             <tr>

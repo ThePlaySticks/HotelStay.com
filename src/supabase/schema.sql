@@ -42,7 +42,7 @@ CREATE TABLE hotels (
   currency VARCHAR(3) DEFAULT 'EUR',
   featured BOOLEAN DEFAULT false,
   status hotel_status DEFAULT 'pending',
-  commission_rate_percent DECIMAL(4, 2) DEFAULT 12.0,
+  commission_rate_percent DECIMAL(4, 2) DEFAULT 15.0,
   subscription_plan VARCHAR(30) DEFAULT 'pro',
   check_in_time VARCHAR(10) DEFAULT '15:00',
   check_out_time VARCHAR(10) DEFAULT '11:00',

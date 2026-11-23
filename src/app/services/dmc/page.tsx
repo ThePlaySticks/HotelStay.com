@@ -74,7 +74,7 @@ function DMCContent() {
           </h1>
 
           <p className="mt-4 text-base sm:text-lg text-stone-300 font-light leading-relaxed">
-            Turnkey private travel itineraries, romantic sanctuaries, and luxury event production in the world’s most evocative locations.
+            Turnkey private travel itineraries, romantic luxury retreats, and bespoke event production in the world’s most evocative locations.
           </p>
         </div>
       </section>
@@ -87,11 +87,10 @@ function DMCContent() {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-full transition-all shrink-0 cursor-pointer ${
-                  selectedCategory === cat
+                className={`px-4 py-2 rounded-full transition-all shrink-0 cursor-pointer ${selectedCategory === cat
                     ? 'bg-[#141413] text-white shadow-xs'
                     : 'bg-[#FAF8F5] text-[#575650] hover:bg-[#F0EAE1]'
-                }`}
+                  }`}
               >
                 {cat === 'all' ? 'All Experiences' : cat}
               </button>

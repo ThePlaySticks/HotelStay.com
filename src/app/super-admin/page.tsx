@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useMarketplace } from '@/context/MarketplaceContext';
+import { PLATFORM_COMMISSION_RATE } from '@/lib/constants';
 import {
   Building2,
   TrendingUp,
@@ -30,8 +31,8 @@ export default function SuperAdminDashboard() {
     .filter((r) => r.paymentStatus === 'paid')
     .reduce((sum, r) => sum + r.totalAmount, 0);
 
-  // Platform commission (12.5% average)
-  const platformCommissionRevenue = Math.round(grossBookingValue * 0.125);
+  // Platform commission (15% average)
+  const platformCommissionRevenue = Math.round(grossBookingValue * PLATFORM_COMMISSION_RATE);
   const pendingPayoutsTotal = payouts
     .filter((p) => p.status === 'pending')
     .reduce((sum, p) => sum + p.amount, 0);
@@ -90,7 +91,7 @@ export default function SuperAdminDashboard() {
             €{platformCommissionRevenue.toLocaleString()}
           </div>
           <p className="text-[11px] text-amber-400 mt-1 font-medium">
-            12.5% avg take-rate
+            15% avg take-rate
           </p>
         </div>
 

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useMarketplace } from '@/context/MarketplaceContext';
 import { Hotel, RoomType, LuxuryTier } from '@/lib/types';
+import { HOTEL_STATUSES, PLATFORM_COMMISSION_PERCENT } from '@/lib/constants';
 import {
   Building2,
   Sparkles,
@@ -39,7 +40,7 @@ const PROPERTY_TYPES: { id: LuxuryTier; name: string; desc: string }[] = [
   { id: 'Guesthouse', name: 'Guesthouse & Suites', desc: 'Charming private rooms and personal hosting' },
   { id: 'Beachfront Villa', name: 'Private Beachfront Villa', desc: 'Secluded luxury coastal estate' },
   { id: 'Bed & Breakfast', name: 'Historic Bed & Breakfast', desc: 'Intimate estate with gourmet breakfast' },
-  { id: 'Resort & Spa', name: 'Resort & Thermal Spa', desc: 'Full-service wellness sanctuary' },
+  { id: 'Resort & Spa', name: 'Resort & Thermal Spa', desc: 'Full-service wellness resort & spa' },
   { id: '5-Star Luxury', name: '5-Star Grand Luxury', desc: 'Opulent palatial suites & 24/7 butler service' },
   { id: 'Ocean Resort', name: 'Ocean Resort & Marina', desc: 'Private waterfront beaches & yacht slips' },
   { id: 'Heritage Chateau', name: 'Heritage Baronial Chateau', desc: 'Historic stone estate with private acreage' },
@@ -206,8 +207,8 @@ export function HotelOnboardingWizard({ onComplete }: { onComplete?: () => void 
         contactEmail: activeUser.email,
         contactPhone: '+1 800 555 0199',
         website: `https://hotelstay.com/hotels/${finalSlug}`,
-        status: 'approved',
-        commissionRatePercent: 10,
+        status: HOTEL_STATUSES.PENDING_APPROVAL as any,
+        commissionRatePercent: PLATFORM_COMMISSION_PERCENT,
         subscriptionPlan: 'pro',
       };
 
@@ -223,8 +224,8 @@ export function HotelOnboardingWizard({ onComplete }: { onComplete?: () => void 
       });
 
       showToast({
-        title: 'Property Successfully Onboarded!',
-        description: `Your custom domain hotelstay.com/hotels/${finalSlug} is now live.`,
+        title: 'Property Onboarded — Pending Super Admin Review',
+        description: `"${hotelName}" is registered and pending approval. You can manage inventory and rates in your PMS dashboard.`,
         type: 'success',
       });
 
@@ -267,13 +268,12 @@ export function HotelOnboardingWizard({ onComplete }: { onComplete?: () => void 
             {[1, 2, 3, 4, 5].map((s) => (
               <div
                 key={s}
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                  step === s
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step === s
                     ? 'bg-[#C5A880] text-black ring-4 ring-[#C5A880]/20'
                     : step > s
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                    : 'bg-white/5 text-stone-500 border border-white/10'
-                }`}
+                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                      : 'bg-white/5 text-stone-500 border border-white/10'
+                  }`}
               >
                 {step > s ? '✓' : s}
               </div>
@@ -418,11 +418,10 @@ export function HotelOnboardingWizard({ onComplete }: { onComplete?: () => void 
                     <div
                       key={pt.id}
                       onClick={() => setPropertyType(pt.id)}
-                      className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                        propertyType === pt.id
+                      className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${propertyType === pt.id
                           ? 'bg-[#C5A880]/15 border-[#C5A880] text-white'
                           : 'bg-white/5 border-white/10 text-stone-300 hover:border-white/20'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-sm">{pt.name}</span>
@@ -710,11 +709,10 @@ export function HotelOnboardingWizard({ onComplete }: { onComplete?: () => void 
                   <div
                     key={idx}
                     onClick={() => setHeroImage(img)}
-                    className={`relative aspect-video rounded-2xl overflow-hidden cursor-pointer border-2 transition-all ${
-                      heroImage === img
+                    className={`relative aspect-video rounded-2xl overflow-hidden cursor-pointer border-2 transition-all ${heroImage === img
                         ? 'border-[#C5A880] ring-4 ring-[#C5A880]/30 scale-[1.02]'
                         : 'border-white/10 opacity-70 hover:opacity-100'
-                    }`}
+                      }`}
                   >
                     <Image src={img} alt="Property Sample" fill sizes="300px" className="object-cover" />
                     {heroImage === img && (

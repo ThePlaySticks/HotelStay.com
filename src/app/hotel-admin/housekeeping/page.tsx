@@ -40,7 +40,7 @@ export default function HousekeepingPage() {
             Housekeeping Operations
           </h1>
           <p className="text-xs text-[#575650] mt-0.5">
-            Turnover inspections, deep sanitization, and daily refresh roster for {currentHotel?.name || 'Sanctuary'}.
+            Turnover inspections, deep sanitization, and daily refresh roster for {currentHotel?.name || 'Hotel Property'}.
           </p>
         </div>
 
@@ -88,13 +88,12 @@ export default function HousekeepingPage() {
                 <td className="py-4 px-6">{task.assignedTo}</td>
                 <td className="py-4 px-6">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      task.priority === 'Urgent'
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${task.priority === 'Urgent'
                         ? 'bg-rose-100 text-rose-800'
                         : task.priority === 'High'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-stone-100 text-stone-700'
-                    }`}
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-stone-100 text-stone-700'
+                      }`}
                   >
                     {task.priority}
                   </span>
@@ -102,13 +101,12 @@ export default function HousekeepingPage() {
                 <td className="py-4 px-6">{task.dueDate}</td>
                 <td className="py-4 px-6">
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      task.status === 'completed'
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${task.status === 'completed'
                         ? 'bg-emerald-100 text-emerald-800'
                         : task.status === 'in_progress'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-stone-100 text-stone-700'
-                    }`}
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-stone-100 text-stone-700'
+                      }`}
                   >
                     {task.status.replace('_', ' ')}
                   </span>
@@ -116,11 +114,10 @@ export default function HousekeepingPage() {
                 <td className="py-4 px-6 text-right">
                   <button
                     onClick={() => toggleTaskStatus(task.id)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all ${
-                      task.status === 'completed'
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all ${task.status === 'completed'
                         ? 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                         : 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                    }`}
+                      }`}
                   >
                     {task.status === 'completed' ? 'Reopen' : '✓ Mark Done'}
                   </button>

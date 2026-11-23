@@ -9,6 +9,7 @@ import { Footer } from '@/components/common/Footer';
 import { useMarketplace } from '@/context/MarketplaceContext';
 import { useAuth } from '@/context/AuthContext';
 import { Hotel, RoomType } from '@/lib/types';
+import { HOTEL_STATUSES, PLATFORM_COMMISSION_PERCENT } from '@/lib/constants';
 import { getSupabaseClient } from '@/lib/supabase';
 import {
   Building2,
@@ -156,7 +157,7 @@ export default function PartnerOnboardingPage() {
   const [hotelName, setHotelName] = useState('The Victoria Cliffside Boutique Hotel');
   const [hotelType, setHotelType] = useState('Boutique Hotel');
   const [description, setDescription] = useState(
-    'A secluded waterfront boutique sanctuary crafted with monolithic stone architecture, private heated terrace plunge pools, and bespoke African art curation.'
+    'A secluded waterfront boutique hotel crafted with monolithic stone architecture, private heated terrace plunge pools, and bespoke African art curation.'
   );
   const [hotelPhone, setHotelPhone] = useState('+234 802 987 6543');
   const [hotelEmail, setHotelEmail] = useState(currentPersona?.email || 'stay@victoriacliffside.com');
@@ -502,8 +503,8 @@ export default function PartnerOnboardingPage() {
       },
       contactEmail: hotelEmail,
       contactPhone: hotelPhone,
-      status: 'pending_review' as any,
-      commissionRatePercent: 12.5,
+      status: HOTEL_STATUSES.PENDING_APPROVAL as any,
+      commissionRatePercent: PLATFORM_COMMISSION_PERCENT,
       subscriptionPlan: 'enterprise',
       createdAt: new Date().toISOString(),
     };
@@ -531,7 +532,7 @@ export default function PartnerOnboardingPage() {
           check_out_time: checkOutTime,
           amenities: selectedAmenities,
           images: [exteriorPhoto, lobbyPhoto, roomPhoto, poolPhoto],
-          status: 'pending_review',
+          status: HOTEL_STATUSES.PENDING_APPROVAL,
         });
 
         await client.from('payout_accounts').insert({

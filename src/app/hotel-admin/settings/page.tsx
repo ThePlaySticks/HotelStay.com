@@ -7,7 +7,7 @@ import { Building2, Sparkles, Check, Save, Image as ImageIcon } from 'lucide-rea
 
 export default function HotelSettingsPage() {
   const { currentPersona } = useAuth();
-  const { hotels, showToast } = useMarketplace();
+  const { hotels, updateHotel, showToast } = useMarketplace();
 
   const currentHotelId = currentPersona.hotelId || 'hotel-azure';
   const currentHotel = hotels.find((h) => h.id === currentHotelId) || hotels[0] || null;
@@ -36,9 +36,44 @@ export default function HotelSettingsPage() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    updateHotel({
+      ...currentHotel,
+      name: hotelName,
+      tagline,
+      description,
+      contactEmail,
+      contactPhone,
+      policies: {
+        ...currentHotel.policies,
+        checkInTime,
+        checkOutTime,
+      },
+      brandColors: {
+        primary: primaryColor,
+        accent: accentColor,
+      },
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Also sync to server booking registry
+    fetch('/api/pms/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hotel: {
+          ...currentHotel,
+          name: hotelName,
+          tagline,
+          description,
+          contactEmail,
+          contactPhone,
+        },
+      }),
+    }).catch(() => { });
+
     showToast({
       title: 'Settings Saved',
-      description: `Tenant configuration for ${hotelName} updated successfully.`,
+      description: `Tenant configuration for ${hotelName} updated and synchronized with public website.`,
       type: 'success',
     });
   };
@@ -53,7 +88,7 @@ export default function HotelSettingsPage() {
           Property Identity & Public Presence
         </h1>
         <p className="text-xs text-[#575650] mt-0.5">
-          Configure how your sanctuary appears on the global marketplace and custom tenant domain.
+          Configure how your hotel appears on the global marketplace and custom tenant domain.
         </p>
       </div>
 

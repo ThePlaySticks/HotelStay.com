@@ -3,6 +3,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   Hotel,
+  RoomType,
+  SeasonalRate,
+  BlockedDateRange,
+  HotelApprovalAuditEntry,
   Reservation,
   IndividualRoom,
   Review,
@@ -17,6 +21,7 @@ import {
   PublicPlace,
   ListingCategory,
 } from '@/lib/types';
+import { isHotelApproved, HOTEL_STATUSES, PLATFORM_COMMISSION_PERCENT } from '@/lib/constants';
 import {
   INITIAL_DESTINATIONS,
   INITIAL_HOTELS,
@@ -69,6 +74,7 @@ interface MarketplaceContextType {
   experiences: DMCExperience[];
   flights: FlightRoute[];
   notifications: NotificationItem[];
+  auditLogs: HotelApprovalAuditEntry[];
   wishlist: string[];
   toggleWishlist: (hotelId: string) => void;
   isWishlisted: (hotelId: string) => boolean;
@@ -79,6 +85,13 @@ interface MarketplaceContextType {
   deleteHotel: (hotelId: string) => void;
   submitHotelForReview: (hotel: Hotel) => void;
   updateHotelStatus: (hotelId: string, status: HotelApprovalStatus, adminFeedbackNotes?: string) => void;
+  updateRoomType: (hotelId: string, room: RoomType) => void;
+  addRoomType: (hotelId: string, room: Omit<RoomType, 'id'>) => void;
+  deleteRoomType: (hotelId: string, roomTypeId: string) => void;
+  addSeasonalRate: (hotelId: string, roomTypeId: string, rate: Omit<SeasonalRate, 'id'>) => void;
+  deleteSeasonalRate: (hotelId: string, roomTypeId: string, rateId: string) => void;
+  addBlockedDate: (hotelId: string, blocked: Omit<BlockedDateRange, 'id'>) => void;
+  deleteBlockedDate: (hotelId: string, blockedId: string) => void;
   addPublicPlace: (place: PublicPlace) => void;
   updatePublicPlace: (place: PublicPlace) => void;
   deletePublicPlace: (placeId: string) => void;
@@ -133,6 +146,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const [experiences] = useState<DMCExperience[]>(INITIAL_EXPERIENCES);
   const [flights] = useState<FlightRoute[]>(INITIAL_FLIGHTS);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [auditLogs, setAuditLogs] = useState<HotelApprovalAuditEntry[]>([]);
   const [wishlist, setWishlist] = useState<string[]>(['hotel-eko-royal', 'rental-ikoyi-villa']);
   const [filters, setFilters] = useState<SearchFilters>(defaultFilters);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -149,45 +163,46 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           }
         }
 
-      const savedPublicPlaces = localStorage.getItem('hotelstay_v2_public_places');
-      if (savedPublicPlaces) {
-        const parsedPlaces = JSON.parse(savedPublicPlaces);
-        if (Array.isArray(parsedPlaces) && parsedPlaces.length > 0) {
-          setPublicPlaces(parsedPlaces);
+        const savedPublicPlaces = localStorage.getItem('hotelstay_v2_public_places');
+        if (savedPublicPlaces) {
+          const parsedPlaces = JSON.parse(savedPublicPlaces);
+          if (Array.isArray(parsedPlaces) && parsedPlaces.length > 0) {
+            setPublicPlaces(parsedPlaces);
+          }
         }
+
+        const savedDestinations = localStorage.getItem('hotelstay_v2_destinations');
+        if (savedDestinations) setDestinations(JSON.parse(savedDestinations));
+
+        const savedWishlist = localStorage.getItem('hotelstay_v2_wishlist');
+        if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
+
+        const savedReservations = localStorage.getItem('hotelstay_v2_reservations');
+        if (savedReservations) {
+          const parsedRes = JSON.parse(savedReservations);
+          if (Array.isArray(parsedRes)) setReservations(parsedRes);
+        }
+
+        const savedRooms = localStorage.getItem('hotelstay_v2_rooms');
+        if (savedRooms) {
+          const parsedRooms = JSON.parse(savedRooms);
+          if (Array.isArray(parsedRooms)) setRooms(parsedRooms);
+        }
+
+        const savedNotifs = localStorage.getItem('hotelstay_v2_notifs');
+        if (savedNotifs) setNotifications(JSON.parse(savedNotifs));
+
+        const savedAudit = localStorage.getItem('hotelstay_v2_audit_logs');
+        if (savedAudit) setAuditLogs(JSON.parse(savedAudit));
+      } catch {
+        // ignore
       }
-
-      const savedDestinations = localStorage.getItem('hotelstay_v2_destinations');
-      if (savedDestinations) setDestinations(JSON.parse(savedDestinations));
-
-      const savedWishlist = localStorage.getItem('hotelstay_v2_wishlist');
-      if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
-
-      const savedReservations = localStorage.getItem('hotelstay_v2_reservations');
-      if (savedReservations) {
-        const parsedRes = JSON.parse(savedReservations);
-        if (Array.isArray(parsedRes)) setReservations(parsedRes);
-      }
-
-      const savedRooms = localStorage.getItem('hotelstay_v2_rooms');
-      if (savedRooms) {
-        const parsedRooms = JSON.parse(savedRooms);
-        if (Array.isArray(parsedRooms)) setRooms(parsedRooms);
-      }
-
-      const savedNotifs = localStorage.getItem('hotelstay_v2_notifs');
-      if (savedNotifs) setNotifications(JSON.parse(savedNotifs));
-    } catch {
-      // ignore
-    }
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
   // Approved managed listings MUST NOT appear publicly before approval and publication
-  const approvedHotels = hotels.filter(
-    (h) => h.status === 'approved' || h.status === 'active' || h.status === 'live'
-  );
+  const approvedHotels = hotels.filter((h) => isHotelApproved(h.status));
 
   const addPublicPlace = (place: PublicPlace) => {
     setPublicPlaces((prev) => {
@@ -279,7 +294,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const submitHotelForReview = (hotel: Hotel) => {
     const submittedHotel: Hotel = {
       ...hotel,
-      status: 'submitted',
+      status: HOTEL_STATUSES.PENDING_APPROVAL,
+      commissionRatePercent: PLATFORM_COMMISSION_PERCENT,
       updatedAt: new Date().toISOString(),
     };
     setHotels((prev) => {
@@ -295,7 +311,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       title: 'New Property Submission',
       message: `${hotel.name} in ${hotel.location.city} was submitted for marketplace review.`,
       type: 'partner_approval',
-      linkUrl: '/super-admin/applications',
+      linkUrl: '/super-admin/hotels',
     });
 
     // Notify submitting Partner
@@ -303,7 +319,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       addNotification({
         userId: hotel.managerId,
         title: 'Property Submission Received',
-        message: `Your property submission for "${hotel.name}" has been received and is pending editorial review.`,
+        message: `Your property "${hotel.name}" has been received and is pending Super Admin review.`,
         type: 'partner_approval',
         linkUrl: '/hotel-admin',
       });
@@ -327,25 +343,133 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           city: submittedHotel.location.city,
           country: submittedHotel.location.country,
           address: submittedHotel.location.address,
-          status: 'pending_review',
+          status: HOTEL_STATUSES.PENDING_APPROVAL,
         })
         .then(
           ({ error }) => {
             if (error) console.warn('[HotelStay Supabase] Background hotel sync notice:', error.message);
           },
-          () => {}
+          () => { }
         );
     }
   };
 
   const updateHotelStatus = (hotelId: string, status: HotelApprovalStatus, adminFeedbackNotes?: string) => {
+    const targetHotel = hotels.find((h) => h.id === hotelId);
+    const normalizedStatus = status.toUpperCase() === 'APPROVED' ? HOTEL_STATUSES.APPROVED : status;
+
     setHotels((prev) => {
       const updated = prev.map((h) => {
         if (h.id === hotelId) {
           return {
             ...h,
-            status,
+            status: normalizedStatus,
             adminFeedbackNotes: adminFeedbackNotes !== undefined ? adminFeedbackNotes : h.adminFeedbackNotes,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
+
+    // Record in Audit Log
+    const auditEntry: HotelApprovalAuditEntry = {
+      id: 'audit-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6),
+      hotelId,
+      hotelName: targetHotel?.name || hotelId,
+      action: (status.toUpperCase() as any),
+      adminEmail: 'superadmin@hotelstay.com',
+      notes: adminFeedbackNotes,
+      timestamp: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => {
+      const updated = [auditEntry, ...prev];
+      localStorage.setItem('hotelstay_v2_audit_logs', JSON.stringify(updated));
+      return updated;
+    });
+
+    // Background sync to Supabase
+    const client = getSupabaseClient();
+    if (client) {
+      client
+        .from('hotels')
+        .update({ status: normalizedStatus, admin_notes: adminFeedbackNotes })
+        .eq('id', hotelId)
+        .then(
+          ({ error }) => {
+            if (error) console.warn('[HotelStay Supabase] Background hotel status sync notice:', error.message);
+          },
+          () => { }
+        );
+    }
+
+    // Notify the managing partner of the real status decision
+    if (targetHotel?.managerId) {
+      if (isHotelApproved(status)) {
+        addNotification({
+          userId: targetHotel.managerId,
+          title: 'Property Approved & Published!',
+          message: `Your property "${targetHotel.name}" has been approved by Super Admin and is now live for public booking!`,
+          type: 'partner_approval',
+          linkUrl: '/hotel-admin',
+        });
+      } else if (status.toUpperCase() === 'REJECTED' || status === 'rejected') {
+        addNotification({
+          userId: targetHotel.managerId,
+          title: 'Property Review Decision: Rejected',
+          message: adminFeedbackNotes
+            ? `Your submission for "${targetHotel.name}" was rejected. Reason: ${adminFeedbackNotes}`
+            : `Your submission for "${targetHotel.name}" was not approved at this time.`,
+          type: 'partner_approval',
+          linkUrl: '/hotel-admin',
+        });
+      } else if (status.toUpperCase() === 'SUSPENDED' || status === 'suspended') {
+        addNotification({
+          userId: targetHotel.managerId,
+          title: 'Property Listing Suspended',
+          message: adminFeedbackNotes
+            ? `Listing for "${targetHotel.name}" suspended. Reason: ${adminFeedbackNotes}`
+            : `Listing for "${targetHotel.name}" has been temporarily suspended by Super Admin.`,
+          type: 'partner_approval',
+          linkUrl: '/hotel-admin',
+        });
+      } else if (status === 'changes_requested' || status === 'needs_changes') {
+        addNotification({
+          userId: targetHotel.managerId,
+          title: 'Property Changes Requested',
+          message:
+            adminFeedbackNotes ||
+            `Changes requested for "${targetHotel.name}". Please update details and resubmit.`,
+          type: 'partner_approval',
+          linkUrl: '/hotel-admin',
+        });
+      }
+    }
+
+    showToast({
+      title: `Status: ${status.toUpperCase().replace('_', ' ')}`,
+      description: `${targetHotel?.name || 'Property'} is now marked as ${status}.`,
+      type: isHotelApproved(status) ? 'success' : status.toLowerCase().includes('reject') ? 'error' : 'warning',
+    });
+  };
+
+  // =========================================================================
+  // PROPERTY MANAGEMENT SYSTEM (PMS) METHODS & DATABASE SYNCHRONISATION
+  // =========================================================================
+  const updateRoomType = (hotelId: string, updatedRoom: RoomType) => {
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = (h.roomTypes || []).map((r) =>
+            r.id === updatedRoom.id ? updatedRoom : r
+          );
+          const minPrice = Math.min(...updatedRooms.map((r) => r.basePricePerNight).filter(Boolean));
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            startingPrice: minPrice !== Infinity && minPrice > 0 ? minPrice : h.startingPrice,
             updatedAt: new Date().toISOString(),
           };
         }
@@ -359,54 +483,223 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     const client = getSupabaseClient();
     if (client) {
       client
-        .from('hotels')
-        .update({ status, admin_notes: adminFeedbackNotes })
-        .eq('id', hotelId)
+        .from('room_types')
+        .upsert({
+          id: updatedRoom.id,
+          hotel_id: hotelId,
+          name: updatedRoom.name,
+          base_price_per_night: updatedRoom.basePricePerNight,
+          description: updatedRoom.description,
+          max_guests: updatedRoom.maxGuests,
+          size_sq_ft: updatedRoom.sizeSqFt,
+          bed_type: updatedRoom.bedType,
+          amenities: updatedRoom.amenities,
+          images: updatedRoom.images,
+        })
         .then(
           ({ error }) => {
-            if (error) console.warn('[HotelStay Supabase] Background hotel status sync notice:', error.message);
+            if (error) console.warn('[HotelStay Supabase] Room type update notice:', error.message);
           },
-          () => {}
+          () => { }
         );
     }
 
-    const targetHotel = hotels.find((h) => h.id === hotelId);
+    showToast({
+      title: 'Room Updated in PMS',
+      description: `${updatedRoom.name} updated. Public website now reflects the new rate (₦${updatedRoom.basePricePerNight.toLocaleString()}/night).`,
+      type: 'success',
+    });
+  };
 
-    // Notify the managing partner of the real status decision
-    if (targetHotel?.managerId) {
-      if (status === 'approved' || status === 'live' || status === 'active') {
-        addNotification({
-          userId: targetHotel.managerId,
-          title: 'Property Approved',
-          message: `Your property "${targetHotel.name}" has been approved and published to the HotelStay collection.`,
-          type: 'partner_approval',
-          linkUrl: '/hotel-admin',
-        });
-      } else if (status === 'rejected') {
-        addNotification({
-          userId: targetHotel.managerId,
-          title: 'Property Review Decision',
-          message: `Your submission for "${targetHotel.name}" was not approved at this time.`,
-          type: 'partner_approval',
-          linkUrl: '/partner/onboard',
-        });
-      } else if (status === 'changes_requested') {
-        addNotification({
-          userId: targetHotel.managerId,
-          title: 'Property Changes Requested',
-          message:
-            adminFeedbackNotes ||
-            `Changes requested for "${targetHotel.name}". Please update details and resubmit.`,
-          type: 'partner_approval',
-          linkUrl: '/partner/onboard',
-        });
-      }
-    }
+  const addRoomType = (hotelId: string, newRoomData: Omit<RoomType, 'id'>) => {
+    const newId = 'rt-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6);
+    const newRoom: RoomType = {
+      ...newRoomData,
+      id: newId,
+      hotelId,
+    };
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = [...(h.roomTypes || []), newRoom];
+          const minPrice = Math.min(...updatedRooms.map((r) => r.basePricePerNight).filter(Boolean));
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            startingPrice: minPrice !== Infinity && minPrice > 0 ? minPrice : h.startingPrice,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
 
     showToast({
-      title: `Status: ${status.toUpperCase().replace('_', ' ')}`,
-      description: `${targetHotel?.name || 'Property'} is now marked as ${status}.`,
-      type: status === 'approved' ? 'success' : status === 'rejected' ? 'error' : 'warning',
+      title: 'New Suite Added to PMS',
+      description: `${newRoom.name} added to inventory and public catalog.`,
+      type: 'success',
+    });
+  };
+
+  const deleteRoomType = (hotelId: string, roomTypeId: string) => {
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = (h.roomTypes || []).filter((r) => r.id !== roomTypeId);
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast({
+      title: 'Suite Removed',
+      description: 'Room type removed from PMS inventory.',
+      type: 'info',
+    });
+  };
+
+  const addSeasonalRate = (hotelId: string, roomTypeId: string, rateData: Omit<SeasonalRate, 'id'>) => {
+    const newRate: SeasonalRate = {
+      ...rateData,
+      id: 'season-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6),
+    };
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = (h.roomTypes || []).map((r) => {
+            if (r.id === roomTypeId) {
+              return {
+                ...r,
+                seasonalRates: [...(r.seasonalRates || []), newRate],
+              };
+            }
+            return r;
+          });
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            seasonalRates: [...(h.seasonalRates || []), newRate],
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast({
+      title: 'Seasonal Rate Applied',
+      description: `Rate of ₦${rateData.pricePerNight.toLocaleString()}/night set for ${rateData.label} (${rateData.startDate} to ${rateData.endDate}).`,
+      type: 'success',
+    });
+  };
+
+  const deleteSeasonalRate = (hotelId: string, roomTypeId: string, rateId: string) => {
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = (h.roomTypes || []).map((r) => {
+            if (r.id === roomTypeId) {
+              return {
+                ...r,
+                seasonalRates: (r.seasonalRates || []).filter((s) => s.id !== rateId),
+              };
+            }
+            return r;
+          });
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            seasonalRates: (h.seasonalRates || []).filter((s) => s.id !== rateId),
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast({
+      title: 'Seasonal Rate Removed',
+      description: 'Special pricing override removed.',
+      type: 'info',
+    });
+  };
+
+  const addBlockedDate = (hotelId: string, blockedData: Omit<BlockedDateRange, 'id'>) => {
+    const newBlocked: BlockedDateRange = {
+      ...blockedData,
+      id: 'block-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6),
+      createdAt: new Date().toISOString(),
+    };
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = (h.roomTypes || []).map((r) => {
+            if (!blockedData.roomTypeId || r.id === blockedData.roomTypeId) {
+              return {
+                ...r,
+                blockedDates: [...(r.blockedDates || []), newBlocked],
+              };
+            }
+            return r;
+          });
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            blockedDates: [...(h.blockedDates || []), newBlocked],
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast({
+      title: 'Dates Blocked in PMS',
+      description: `Inventory blocked from ${blockedData.startDate} to ${blockedData.endDate} (${blockedData.reason}). Users cannot book these dates.`,
+      type: 'warning',
+    });
+  };
+
+  const deleteBlockedDate = (hotelId: string, blockedId: string) => {
+    setHotels((prev) => {
+      const updated = prev.map((h) => {
+        if (h.id === hotelId) {
+          const updatedRooms = (h.roomTypes || []).map((r) => ({
+            ...r,
+            blockedDates: (r.blockedDates || []).filter((b) => b.id !== blockedId),
+          }));
+          return {
+            ...h,
+            roomTypes: updatedRooms,
+            blockedDates: (h.blockedDates || []).filter((b) => b.id !== blockedId),
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return h;
+      });
+      localStorage.setItem('hotelstay_v2_hotels', JSON.stringify(updated));
+      return updated;
+    });
+
+    showToast({
+      title: 'Block Lifted',
+      description: 'Room availability restored for booking.',
+      type: 'info',
     });
   };
 
@@ -510,7 +803,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           ({ error }) => {
             if (error) console.warn('[HotelStay Supabase] Background reservation write notice:', error.message);
           },
-          () => {}
+          () => { }
         );
     }
 
@@ -535,7 +828,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           ({ error }) => {
             if (error) console.warn('[HotelStay Supabase] Reservation status sync notice:', error.message);
           },
-          () => {}
+          () => { }
         );
     }
 
@@ -619,6 +912,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         experiences,
         flights,
         notifications,
+        auditLogs,
         wishlist,
         toggleWishlist,
         isWishlisted,
@@ -629,6 +923,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         deleteHotel,
         submitHotelForReview,
         updateHotelStatus,
+        updateRoomType,
+        addRoomType,
+        deleteRoomType,
+        addSeasonalRate,
+        deleteSeasonalRate,
+        addBlockedDate,
+        deleteBlockedDate,
         addPublicPlace,
         updatePublicPlace,
         deletePublicPlace,

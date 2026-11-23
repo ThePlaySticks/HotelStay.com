@@ -9,6 +9,7 @@ import { Footer } from '@/components/common/Footer';
 import { useMarketplace } from '@/context/MarketplaceContext';
 import { useAuth } from '@/context/AuthContext';
 import { RoomType } from '@/lib/types';
+import { isHotelApproved } from '@/lib/constants';
 import {
   Star,
   MapPin,
@@ -103,13 +104,41 @@ export default function HotelDetailPage({ params }: { params: Promise<{ slug: st
         <Navbar />
         <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 w-full text-center">
           <Building2 className="w-12 h-12 text-[#C5A880] mx-auto mb-4" />
-          <h1 className="font-editorial text-3xl font-bold text-[#141413] mb-2">Sanctuary Not Found</h1>
+          <h1 className="font-editorial text-3xl font-bold text-[#141413] mb-2">Hotel Not Found</h1>
           <p className="text-sm text-[#575650] mb-8">No hotel matches this destination at the moment.</p>
           <Link
             href="/search"
             className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#141413] hover:bg-[#2A2925] text-white rounded-full text-xs font-bold uppercase tracking-wider"
           >
-            Explore Sanctuaries
+            Explore Hotels & Stays
+          </Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Super Admin Approval Gate
+  if (!isHotelApproved(hotel.status)) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
+        <Navbar />
+        <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 w-full text-center">
+          <Building2 className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold uppercase tracking-wider mb-4 border border-amber-300">
+            Status: {hotel.status.toUpperCase()}
+          </div>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#141413] mb-3">
+            {hotel.name} — Pending Super Admin Approval
+          </h1>
+          <p className="text-sm text-[#575650] max-w-lg mx-auto mb-8 leading-relaxed">
+            This hotel property has been onboarded and is currently undergoing quality review and approval by HotelStay Super Admin. Public discovery and online reservations will be activated upon approval.
+          </p>
+          <Link
+            href="/search"
+            className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#141413] hover:bg-[#2A2925] text-white rounded-full text-xs font-bold uppercase tracking-wider"
+          >
+            Explore Approved Hotels
           </Link>
         </main>
         <Footer />
@@ -269,7 +298,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ slug: st
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{hotel.tagline}</span>
               </div>
-              <h2 className="font-editorial text-2xl font-bold text-[#141413]">About the Sanctuary</h2>
+              <h2 className="font-editorial text-2xl font-bold text-[#141413]">About the Hotel</h2>
               <p className="text-sm sm:text-base text-[#575650] leading-relaxed font-light">
                 {hotel.description}
               </p>

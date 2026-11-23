@@ -138,7 +138,7 @@ export default function PartnerLandingPage() {
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-6">
               <DollarSign className="w-6 h-6" />
             </div>
-            <h3 className="font-editorial text-xl font-bold text-[#141413]">Transparent 12.5% Rate</h3>
+            <h3 className="font-editorial text-xl font-bold text-[#141413]">Transparent 15% Rate</h3>
             <p className="text-xs text-[#575650] mt-2 leading-relaxed">
               Industry-leading low take-rate with automated bi-weekly disbursements directly into your corporate bank accounts.
             </p>

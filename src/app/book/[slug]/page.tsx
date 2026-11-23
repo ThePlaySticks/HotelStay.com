@@ -9,6 +9,7 @@ import { Footer } from '@/components/common/Footer';
 import { useMarketplace } from '@/context/MarketplaceContext';
 import { useAuth } from '@/context/AuthContext';
 import { RoomType } from '@/lib/types';
+import { isHotelApproved } from '@/lib/constants';
 import {
   Check,
   ShieldCheck,
@@ -86,7 +87,35 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
   };
 
   const nights = calcNights();
-  const roomSubtotal = (selectedRoom?.basePricePerNight || 0) * nights;
+
+  // PMS dynamic pricing: Check for active seasonal rates on stay dates
+  const applicableNightlyRate = (() => {
+    if (!selectedRoom) return 0;
+    const allSeasonalRates = [
+      ...(selectedRoom.seasonalRates || []),
+      ...(hotel?.seasonalRates || []),
+    ];
+    for (const season of allSeasonalRates) {
+      if (checkInDate >= season.startDate && checkInDate <= season.endDate) {
+        return season.pricePerNight;
+      }
+    }
+    return selectedRoom.basePricePerNight;
+  })();
+
+  // PMS availability: Check if room or hotel is blocked for maintenance
+  const isRoomBlocked = (() => {
+    if (!selectedRoom || !hotel) return false;
+    const allBlocked = [
+      ...(selectedRoom.blockedDates || []),
+      ...(hotel.blockedDates || []),
+    ];
+    return allBlocked.some(
+      (b) => !(checkOutDate <= b.startDate || checkInDate >= b.endDate)
+    );
+  })();
+
+  const roomSubtotal = applicableNightlyRate * nights;
   const extrasTotal = selectedExtras.reduce((sum, extraId) => {
     const item = EXTRAS_OPTIONS.find((e) => e.id === extraId);
     return sum + (item ? item.price : 0);
@@ -169,7 +198,32 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
             href="/search"
             className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#141413] hover:bg-[#2A2925] text-white rounded-full text-xs font-bold uppercase tracking-wider"
           >
-            Explore Sanctuaries
+            Explore Hotels & Stays
+          </Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Strict Super Admin Approval Check: unapproved properties cannot be booked
+  if (!isHotelApproved(hotel.status)) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
+        <Navbar />
+        <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 w-full text-center">
+          <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto mb-4 border border-amber-300">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h1 className="font-editorial text-3xl font-bold text-[#141413] mb-3">Property Pending Approval</h1>
+          <p className="text-sm text-[#575650] max-w-lg mx-auto mb-8 leading-relaxed">
+            "{hotel.name}" is currently undergoing Super Admin verification and quality inspection. Public reservations are not active until approval is granted.
+          </p>
+          <Link
+            href="/search"
+            className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#141413] hover:bg-[#2A2925] text-white rounded-full text-xs font-bold uppercase tracking-wider"
+          >
+            Explore Approved Hotels
           </Link>
         </main>
         <Footer />
@@ -193,20 +247,18 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
               return (
                 <div key={step.num} className="relative z-10 flex flex-col items-center">
                   <div
-                    className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-bold transition-all ${
-                      isPassed
+                    className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-bold transition-all ${isPassed
                         ? 'bg-emerald-700 text-white'
                         : isCurrent
-                        ? 'bg-[#141413] text-[#C5A880] ring-3 sm:ring-4 ring-[#C5A880]/30 shadow-md'
-                        : 'bg-white text-stone-400 border border-[#D5CCC0]'
-                    }`}
+                          ? 'bg-[#141413] text-[#C5A880] ring-3 sm:ring-4 ring-[#C5A880]/30 shadow-md'
+                          : 'bg-white text-stone-400 border border-[#D5CCC0]'
+                      }`}
                   >
                     {isPassed ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : step.num}
                   </div>
                   <span
-                    className={`text-[9px] sm:text-[11px] font-semibold mt-1 uppercase tracking-wider text-center ${
-                      isCurrent ? 'text-[#141413]' : 'text-stone-400'
-                    }`}
+                    className={`text-[9px] sm:text-[11px] font-semibold mt-1 uppercase tracking-wider text-center ${isCurrent ? 'text-[#141413]' : 'text-stone-400'
+                      }`}
                   >
                     <span className="sm:hidden">{step.shortLabel}</span>
                     <span className="hidden sm:inline">{step.label}</span>
@@ -243,11 +295,10 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
                       <div
                         key={room.id}
                         onClick={() => setSelectedRoom(room)}
-                        className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row gap-5 ${
-                          isSelected
+                        className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row gap-5 ${isSelected
                             ? 'border-[#141413] ring-2 ring-[#C5A880] bg-[#FAF8F5]'
                             : 'border-[#E8E2D8] hover:border-stone-400'
-                        }`}
+                          }`}
                       >
                         <div className="relative w-full sm:w-36 h-28 rounded-xl overflow-hidden shrink-0 bg-stone-200">
                           <Image
@@ -278,9 +329,8 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
                           <div className="mt-3 flex items-center justify-between text-xs">
                             <span className="text-emerald-700 font-medium">{room.mealPlan}</span>
                             <span
-                              className={`font-semibold ${
-                                isSelected ? 'text-[#141413]' : 'text-stone-400'
-                              }`}
+                              className={`font-semibold ${isSelected ? 'text-[#141413]' : 'text-stone-400'
+                                }`}
                             >
                               {isSelected ? '✓ Selected Plan' : 'Click to select'}
                             </span>
@@ -291,10 +341,24 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
                   })}
                 </div>
 
+                {isRoomBlocked && (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-3">
+                    <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
+                    <div>
+                      <strong className="block font-bold">Suite Unavailable for Selected Dates</strong>
+                      This room category is currently blocked for maintenance or private reservations between {checkInDate} and {checkOutDate}. Please choose a different suite or select other dates.
+                    </div>
+                  </div>
+                )}
+
                 <div className="pt-4 flex justify-end">
                   <button
+                    disabled={isRoomBlocked}
                     onClick={() => setCurrentStep(2)}
-                    className="w-full sm:w-auto px-8 py-3.5 bg-[#141413] hover:bg-black text-white text-xs uppercase tracking-wider font-bold rounded-full flex items-center justify-center gap-2 transition-transform hover:scale-105"
+                    className={`w-full sm:w-auto px-8 py-3.5 text-white text-xs uppercase tracking-wider font-bold rounded-full flex items-center justify-center gap-2 transition-transform ${isRoomBlocked
+                        ? 'bg-stone-400 cursor-not-allowed opacity-60'
+                        : 'bg-[#141413] hover:bg-black hover:scale-105'
+                      }`}
                   >
                     <span>Proceed to Guest Details</span>
                     <ArrowRight className="w-4 h-4 text-[#C5A880]" />
@@ -429,17 +493,16 @@ function BookingFlowContent({ params }: { params: Promise<{ slug: string }> }) {
                       <div
                         key={extra.id}
                         onClick={() => toggleExtra(extra.id)}
-                        className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-4 ${
-                          isChecked
+                        className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-4 ${isChecked
                             ? 'border-[#141413] ring-1 ring-[#C5A880] bg-[#FAF8F5]'
                             : 'border-[#E8E2D8] hover:border-stone-400'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start gap-3">
                           <input
                             type="checkbox"
                             checked={isChecked}
-                            onChange={() => {}}
+                            onChange={() => { }}
                             className="mt-0.5 rounded border-[#D5CCC0] text-[#141413]"
                           />
                           <div>

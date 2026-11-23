@@ -14,7 +14,7 @@ import { Footer } from '@/components/common/Footer';
 const DISCOVER_IMAGES = [
   {
     url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=2000&q=85',
-    title: 'Sanctuary by the Coast',
+    title: 'Coastal Hotel & Villa',
     subtitle: 'Private coastal villas & secluded bays',
   },
   {
@@ -39,7 +39,7 @@ const DISCOVER_IMAGES = [
   },
   {
     url: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=2000&q=85',
-    title: 'Tropical Sanctuary',
+    title: 'Tropical Island Resort',
     subtitle: 'Private island estates and holistic wellness',
   },
 ];

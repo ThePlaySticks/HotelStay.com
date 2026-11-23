@@ -31,7 +31,7 @@ export default function GuestsCRMPage() {
             Guest Profiles & Patron History
           </h1>
           <p className="text-xs text-[#575650] mt-0.5">
-            Strictly isolated guest profiles and VIP preferences for {currentHotel?.name || 'Sanctuary'}.
+            Strictly isolated guest profiles and VIP preferences for {currentHotel?.name || 'Hotel Property'}.
           </p>
         </div>
       </div>
