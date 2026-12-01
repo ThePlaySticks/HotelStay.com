@@ -19,6 +19,14 @@ import {
 } from 'lucide-react';
 
 export function AuthModal() {
+  const { authModal } = useAuth();
+
+  if (!authModal.isOpen) return null;
+
+  return <AuthModalContent key={`${authModal.mode}-${authModal.role}-${authModal.title || ''}`} />;
+}
+
+function AuthModalContent() {
   const router = useRouter();
   const { authModal, closeAuthModal, signIn, signInWithOtp, sendOtp, signUp } = useAuth();
   const { showToast } = useMarketplace();
@@ -35,7 +43,7 @@ export function AuthModal() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (!authModal.isOpen) return null;
+  const isOperateFlow = authModal.role === 'hotel_manager' || authModal.role === 'hotel_owner';
 
   const handleSendOtp = async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
@@ -231,19 +239,21 @@ export function AuthModal() {
           </p>
 
           {/* Role Pill Switcher */}
-          <div className="mt-5 grid grid-cols-2 p-1 rounded-2xl bg-white/10 border border-white/10 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setRole('guest')}
-              className={`flex items-center justify-center gap-2 py-2 rounded-xl transition-all cursor-pointer ${
-                role === 'guest'
-                  ? 'bg-white text-black font-bold shadow-md'
-                  : 'text-stone-300 hover:text-white'
-              }`}
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>Guest Traveler</span>
-            </button>
+          <div className={`mt-5 grid ${isOperateFlow ? 'grid-cols-1' : 'grid-cols-2'} p-1 rounded-2xl bg-white/10 border border-white/10 text-xs font-semibold`}>
+            {!isOperateFlow && (
+              <button
+                type="button"
+                onClick={() => setRole('guest')}
+                className={`flex items-center justify-center gap-2 py-2 rounded-xl transition-all cursor-pointer ${
+                  role === 'guest'
+                    ? 'bg-white text-black font-bold shadow-md'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Guest Traveler</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setRole('hotel_manager')}
